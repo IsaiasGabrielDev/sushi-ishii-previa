@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel do site | Sushi Ishii</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@800&family=Barlow+Condensed:wght@700&family=Barlow:wght@400;500;600;800&display=swap">
+<link rel="stylesheet" href="../assets/styles.css">
+<!-- Adaptado de yakisoba-lucky/painel. Mesmos dados (GoatCounter), indicador principal = pedidos de reserva -->
+<style>
+  .pn { max-width: 1080px; margin: 0 auto; padding: 24px var(--margem) 48px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; } /* o main do site vira 2 colunas no desktop */
+  .pn__topo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+  .pn__topo .logo { width: 150px; }
+  .pn__titulo { font: 800 clamp(1.9rem, 5vw, 2.6rem)/1 var(--display); text-transform: uppercase; margin: 0; }
+  .pn__topo p { color: var(--creme-2); font-weight: 600; }
+  .pn__periodo { margin-left: auto; display: flex; max-width: 100%; gap: 4px; padding: 4px; border-radius: 999px; background: var(--creme); }
+  .pn__periodo button { flex: 1; white-space: nowrap; border: 0; background: none; padding: 8px 12px; border-radius: 999px; font: 700 1.05rem var(--cond); color: var(--texto-escuro); cursor: pointer; min-height: 44px; }
+  .pn__periodo button[aria-pressed="true"] { background: var(--vermelho); color: var(--branco); }
+  .pn__periodo button:focus-visible { outline: 3px solid var(--rosa); outline-offset: 2px; }
+  .pn__aviso { padding: 12px 16px; border-radius: var(--raio); border: 2px dashed var(--rosa); color: var(--creme); font-weight: 600; }
+  .pn__aviso:empty { display: none; }
+  .pn__tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; margin: 0; }
+  .tile, .bloco { background: var(--creme); color: var(--texto-escuro); border-radius: var(--raio); padding: 16px 18px; }
+  .tile dt { font: 700 1.05rem/1.2 var(--cond); text-transform: uppercase; color: var(--texto-medio); }
+  .tile dd { margin: 4px 0 0; font: 800 2.4rem/1.05 var(--display); font-variant-numeric: tabular-nums; }
+  .tile small { display: block; font-weight: 500; font-size: .88rem; color: var(--texto-medio); }
+  .tile--principal { background: var(--vermelho); color: var(--branco); }
+  .tile .delta { display: block; margin-top: 2px; font-weight: 800; font-size: .9rem; color: var(--texto-escuro); }
+  .tile .delta:empty { display: none; }
+  .tile--principal dt, .tile--principal small, .tile--principal .delta { color: var(--creme-rosado); }
+  .pn__blocos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; align-items: start; }
+  .bloco h2 { font: 800 1.35rem/1 var(--display); text-transform: uppercase; margin: 0 0 12px; }
+  .semanas { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; align-items: end; height: 150px; margin: 0; padding: 0; list-style: none; }
+  .semanas li { display: grid; grid-template-rows: auto 1fr auto; height: 100%; text-align: center; font-size: .75rem; font-weight: 600; }
+  .semanas b { font-variant-numeric: tabular-nums; font-size: .8rem; }
+  .semanas .col { display: flex; align-items: end; justify-content: center; }
+  .semanas .col i { display: block; width: min(28px, 70%); min-height: 2px; height: var(--h); background: var(--madeira); border-radius: 4px 4px 0 0; }
+  .semanas li:last-child .col i { background: var(--vermelho); }
+  .barlist { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .barlist li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; font-weight: 600; }
+  .barlist b { font-variant-numeric: tabular-nums; }
+  .barlist li.sub { padding-left: 14px; font-weight: 500; font-size: .92rem; }
+  .barlist li.sub .trilho i { opacity: .6; }
+  .barlist .trilho { grid-column: 1 / -1; height: 10px; border-radius: 0 4px 4px 0; background: color-mix(in srgb, var(--madeira) 18%, transparent); }
+  .barlist .trilho i { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--vermelho); width: var(--w); transition: width .4s ease-out; }
+  .pn__rodape { font-size: .85rem; color: var(--creme-2); }
+  [aria-busy="true"] .tile dd, [aria-busy="true"] .barlist b { opacity: .35; }
+  @media (prefers-reduced-motion: reduce) { .barlist .trilho i { transition: none; } }
+</style>
+</head>
+<body>
+<main class="pn" aria-busy="true">
+  <header class="pn__topo">
+    <a class="logo" href="../index.html" aria-label="Sushi Ishii, abrir o site">
+      <svg viewBox="0 0 232 97" role="img" aria-hidden="true">
+        <path class="logo__bloco" d="M24 25 L166 3 L188 42 L207 43 L218 89 L26 92 Z"/>
+        <path class="logo__canto" d="M29 27 L170 8 L172 20 L48 39 L48 65 L30 65 Z"/>
+        <path class="logo__faixa" d="M34 74 L213 72 L214 88 L34 89 Z"/>
+        <text class="logo__nome" x="53" y="66" textLength="148" lengthAdjust="spacingAndGlyphs">SUSHI <tspan class="logo__ishii">ISHII</tspan></text>
+        <text class="logo__sub" x="207" y="84" text-anchor="end" textLength="78" lengthAdjust="spacingAndGlyphs">culinária japonesa</text>
+      </svg>
+    </a>
+    <div>
+      <h1 class="pn__titulo">Painel do site</h1>
+      <p>Visitas e pedidos de reserva de quem passou pelo site</p>
+    </div>
+    <div class="pn__periodo" role="group" aria-label="Período">
+      <button type="button" data-dias="7" aria-pressed="false">7 dias</button>
+      <button type="button" data-dias="30" aria-pressed="true">30 dias</button>
+      <button type="button" data-dias="365" aria-pressed="false">12 meses</button>
+      <button type="button" data-dias="" aria-pressed="false">Tudo</button>
+    </div>
+  </header>
+
+  <p class="pn__aviso" role="status"></p>
+
+  <dl class="pn__tiles">
+    <div class="tile"><dt>Visitas</dt><dd data-k="visitas">–</dd><span class="delta" data-d="visitas"></span><small>vezes que o site foi aberto</small></div>
+    <div class="tile tile--principal"><dt>Pedidos de reserva</dt><dd data-k="reserva">–</dd><span class="delta" data-d="reserva"></span><small>toques em “Reservar” depois de montar a mesa; nem todo toque vira reserva</small></div>
+    <div class="tile"><dt>Taxa de reserva</dt><dd data-k="taxa">–</dd><small>das visitas tocaram em reservar</small></div>
+    <div class="tile"><dt>Salão ou delivery</dt><dd data-k="salao">–</dd><small>de quem agiu no site quis vir ao salão, em vez de pedir no iFood</small></div>
+  </dl>
+
+  <div class="pn__blocos">
+    <section class="bloco"><h2>De onde vêm as reservas</h2><ul class="barlist" data-grupo="reserva"></ul></section>
+    <section class="bloco"><h2>Reservas por semana</h2><ol class="semanas" aria-label="Últimas 8 semanas"></ol></section>
+    <section class="bloco"><h2>Mesas montadas</h2><ul class="barlist" data-grupo="mesas"></ul></section>
+    <section class="bloco"><h2>Tamanho da mesa</h2><ul class="barlist" data-grupo="pessoas"></ul></section>
+    <section class="bloco"><h2>Delivery</h2><ul class="barlist" data-grupo="apps"></ul></section>
+    <section class="bloco"><h2>Contato e localização</h2><ul class="barlist" data-grupo="contato"></ul></section>
+  </div>
+
+  <p class="pn__rodape">Contagem sem cookies (GoatCounter). Os números atualizam a cada até 4 horas. Quem usa bloqueador de anúncios não é contado, então os números reais são um pouco maiores. <span class="js-hora"></span></p>
+</main>
+
+<script src="../assets/analytics.js"></script>
+<script>
+// Linhas de cada bloco; "soma" vira uma linha de total com as partes logo abaixo (recuadas).
+const GRUPOS = {
+  reserva: [["reserva-mesa", "Botão do “Monte a sua mesa”"], ["reserva-barra", "Barra fixa no pé da tela"]],
+  mesas: [{ nome: "Tradicional", soma: [["mesa-tradicional-almoco", "Almoço"], ["mesa-tradicional-jantar", "Jantar"]] },
+    { nome: "Especial", soma: [["mesa-especial-almoco", "Almoço"], ["mesa-especial-jantar", "Jantar"]] }],
+  pessoas: [["pessoas-1a2", "1 a 2 pessoas"], ["pessoas-3a4", "3 a 4 pessoas"], ["pessoas-5a6", "5 a 6 pessoas"], ["pessoas-7mais", "7 ou mais"]],
+  apps: [["app-ifood", "Pedir no iFood"]],
+  contato: [["ligar", "Ligar"], ["rota", "Traçar rota"], ["avaliacoes-google", "Ler as avaliações no Google"], ["tour-360", "Tour 360°"], ["instagram", "Instagram"], ["facebook", "Facebook"]],
+};
+const chaves = (g) => GRUPOS[g].flatMap((x) => x.soma ?? [x]).map(([k]) => k);
+// Exemplo só quando o GoatCounter ainda não está conectado (GC vazio em assets/analytics.js); o aviso no topo diz isso.
+const EXEMPLO = { TOTAL: 2310, "reserva-mesa": 58, "reserva-barra": 26,
+  "mesa-tradicional-almoco": 21, "mesa-tradicional-jantar": 39, "mesa-especial-almoco": 6, "mesa-especial-jantar": 18,
+  "pessoas-1a2": 34, "pessoas-3a4": 31, "pessoas-5a6": 12, "pessoas-7mais": 7,
+  "app-ifood": 47, ligar: 22, rota: 41, "avaliacoes-google": 18, "tour-360": 27, instagram: 15, facebook: 5 };
+const EX_SEMANAS = [14, 17, 16, 21, 19, 24, 22, 26];
+const fmt = (n) => n.toLocaleString("pt-BR");
+const dia = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+const cache = {};
+
+async function conta(path, de, ate) {
+  const q = new URLSearchParams(Object.entries({ start: de, end: ate }).filter(([, v]) => v));
+  const r = await fetch(`https://${GC}.goatcounter.com/counter/${encodeURIComponent(path)}.json${q.size ? "?" + q : ""}`);
+  if (r.status === 404) return 0; // ainda sem nenhuma visita/clique nesse caminho
+  if (!r.ok) throw new Error(r.status);
+  return parseInt((await r.json()).count.replace(/\D/g, ""), 10) || 0; // count vem formatado ("1,234")
+}
+async function periodo(de, ate) {
+  const ks = ["TOTAL", ...Object.keys(GRUPOS).flatMap(chaves)];
+  const vals = await Promise.all(ks.map((k) => conta(k, de, ate)));
+  return Object.fromEntries(ks.map((k, i) => [k, vals[i]]));
+}
+async function dados(dias) { // período atual e o anterior de mesmo tamanho (para a variação)
+  if (!GC) { const f = { 7: 0.25, 30: 1, 365: 9, "": 11 }[dias], ex = (m) => Object.fromEntries(Object.entries(EXEMPLO).map(([k, v]) => [k, Math.round(v * m)])); return { d: ex(f), antes: dias ? ex(f * 0.86) : null }; }
+  if (!dias) return { d: await periodo(), antes: null };
+  const [d, antes] = await Promise.all([periodo(dia(dias)), periodo(dia(2 * dias), dia(dias + 1))]);
+  return { d, antes };
+}
+async function semanas() { // 8 semanas fechadas de 7 dias, a mais recente por último
+  const ks = [7, 6, 5, 4, 3, 2, 1, 0];
+  const vals = GC ? await Promise.all(ks.map((k) => conta("reserva", dia(7 * k + 6), dia(7 * k)))) : EX_SEMANAS;
+  return ks.map((k, i) => [dia(7 * k + 6).slice(5).split("-").reverse().join("/"), vals[i]]);
+}
+function lista(ul, itens, d) {
+  const linhas = itens.flatMap((x) => x.soma
+    ? [{ nome: x.nome, n: x.soma.reduce((s, [k]) => s + d[k], 0) }, ...x.soma.map(([k, nome]) => ({ nome, n: d[k], sub: true }))]
+    : [{ nome: x[1], n: d[x[0]] }]);
+  const max = Math.max(1, ...linhas.map((l) => l.n));
+  ul.innerHTML = linhas.map((l) => `<li${l.sub ? ' class="sub"' : ""} title="${l.nome}: ${fmt(l.n)}"><span>${l.nome}</span><b>${fmt(l.n)}</b><span class="trilho"><i style="--w:${(l.n / max) * 100}%"></i></span></li>`).join("");
+}
+async function mostra(dias) {
+  const main = document.querySelector("main"), aviso = document.querySelector(".pn__aviso");
+  main.setAttribute("aria-busy", "true");
+  try {
+    const { d, antes } = (cache[dias] ??= await dados(dias));
+    const soma = (g, x = d) => chaves(g).reduce((s, k) => s + x[k], 0);
+    const res = soma("reserva"), apps = soma("apps");
+    const pct = (a, b) => (a / b * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+    const tiles = { visitas: fmt(d.TOTAL), reserva: fmt(res), taxa: d.TOTAL ? `${pct(res, d.TOTAL)}%` : "–",
+      salao: res + apps ? `${Math.round((res / (res + apps)) * 10)} de 10` : "–" };
+    for (const [k, v] of Object.entries(tiles)) document.querySelector(`[data-k="${k}"]`).textContent = v;
+    const varia = (agora, era) => !antes || !era ? "" : `${agora >= era ? "+" : "−"}${pct(Math.abs(agora - era), era)}% vs. ${dias == 365 ? "12 meses" : dias + " dias"} anteriores`;
+    document.querySelector('[data-d="visitas"]').textContent = varia(d.TOTAL, antes?.TOTAL);
+    document.querySelector('[data-d="reserva"]').textContent = varia(res, antes && soma("reserva", antes));
+    for (const ul of document.querySelectorAll("[data-grupo]")) lista(ul, GRUPOS[ul.dataset.grupo], d);
+    document.querySelector(".js-hora").textContent = `Atualizado às ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}.`;
+    aviso.textContent = GC ? "" : "Números de exemplo: a contagem real começa quando o site for conectado ao GoatCounter.";
+  } catch (e) {
+    delete cache[dias];
+    aviso.textContent = "Não foi possível carregar os números agora. Tente de novo em alguns minutos.";
+    console.error("painel", e);
+  }
+  main.setAttribute("aria-busy", "false");
+}
+for (const b of document.querySelectorAll(".pn__periodo button")) b.addEventListener("click", () => {
+  for (const o of document.querySelectorAll(".pn__periodo button")) o.setAttribute("aria-pressed", String(o === b));
+  mostra(b.dataset.dias);
+});
+mostra("30");
+semanas().then((ss) => {
+  const max = Math.max(1, ...ss.map(([, n]) => n));
+  document.querySelector(".semanas").innerHTML = ss.map(([d, n]) => `<li title="Semana de ${d}: ${fmt(n)}"><b>${fmt(n)}</b><span class="col"><i style="--h:${(n / max) * 100}%"></i></span><span>${d}</span></li>`).join("");
+}).catch((e) => console.error("painel semanas", e));
+</script>
+</body>
+</html>
